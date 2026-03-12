@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+.env
+autosweep-report-*.md
+autosweep-log-*.jsonl
+autosweep-*.log
+*.html
+CLAUDE.md

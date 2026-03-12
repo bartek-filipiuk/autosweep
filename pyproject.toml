@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autosweep"
+version = "0.1.0"
+description = "Autonomous code quality and security improvement tool"
+requires-python = ">=3.10"
+dependencies = [
+    "click>=8.0",
+    "anthropic>=0.40.0",
+    "httpx>=0.27.0",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+exploit = ["playwright>=1.40"]
+
+[project.scripts]
+autosweep = "autosweep.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: requires Docker + ddev (deselect with '-m not integration')",
+]
