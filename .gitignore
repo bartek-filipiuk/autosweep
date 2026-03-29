@@ -14,3 +14,4 @@ autosweep-log-*.jsonl
 autosweep-*.log
 *.html
 CLAUDE.md
+.worktrees/

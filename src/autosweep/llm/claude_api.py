@@ -25,6 +25,22 @@ Respond with JSON:
 Or respond with: null
 """
 
+REPORT_EXTRACTION_PROMPT = """\
+You are a structured data extractor. Parse the following security audit report \
+and extract ALL findings and metadata into JSON.
+Return ONLY valid JSON with this structure:
+{
+  "stack": "...",
+  "attack_surface": "...",
+  "test_quality": "STRONG|ADEQUATE|WEAK|UNRELIABLE",
+  "score": 0,
+  "findings": [...],
+  "doc_vs_reality": [...],
+  "recommendations": [...],
+  "non_issues": [...]
+}
+"""
+
 SYSTEM_PROMPT = """\
 You are a code quality expert. You analyze code and metrics to suggest and implement fixes.
 You focus on reducing linter errors, type errors, and security issues.
@@ -129,6 +145,16 @@ class ClaudeAPIProvider(LLMProvider):
             "exploit_test": str(data.get("exploit_test", "")),
             "file": str(data.get("file", "")),
         }
+
+    def parse_security_report(self, report_content: str) -> dict:
+        """Parse a security audit report into structured JSON data."""
+        user_msg = (
+            f"Parse this security audit report:\n\n{report_content}\n\n"
+            f"Return ONLY valid JSON."
+        )
+        response = self._call_with_system(REPORT_EXTRACTION_PROMPT, user_msg)
+        data = self._parse_json(response)
+        return data
 
     MAX_RETRIES = 3
     RETRY_DELAYS = [1.0, 2.0, 4.0]
