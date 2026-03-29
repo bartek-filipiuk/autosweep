@@ -98,3 +98,8 @@ def save_report(report: str, repo: Path) -> Path:
     report_path = repo / f"autosweep-report-{date_str}.md"
     report_path.write_text(report)
     return report_path
+
+
+def append_verification_section(report: str, verification_md: str) -> str:
+    """Append a V2 verification section to an existing report."""
+    return report + "\n\n" + verification_md

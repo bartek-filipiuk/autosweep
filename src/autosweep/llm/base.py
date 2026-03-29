@@ -67,3 +67,14 @@ class LLMProvider(ABC):
         or None if no hypothesis for this category.
         """
         return None
+
+    def parse_security_report(self, report_content: str) -> dict:
+        """Parse a security audit report into structured JSON data.
+
+        Args:
+            report_content: Full markdown content of the security report.
+
+        Returns:
+            Dict matching V2ReportData fields (findings, stack, etc.).
+        """
+        return {}

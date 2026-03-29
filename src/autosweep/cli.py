@@ -13,6 +13,7 @@ from autosweep.languages.detector import detect_languages
 from autosweep.llm.claude_api import ClaudeAPIProvider
 from autosweep.modes.quality import run_quality_sweep
 from autosweep.modes.security import run_security_sweep
+from autosweep.modes.v2_driven import run_v2_driven_sweep
 
 log = logging.getLogger("autosweep")
 
@@ -99,7 +100,14 @@ def quality(repo: str, budget: int, lang: str, verbose: bool, model: str) -> Non
 @click.option("--verbose", is_flag=True, help="Verbose output")
 @click.option("--model", type=click.Choice(["opus", "sonnet"]), default="sonnet",
               help="LLM model")
-def security(repo: str, budget: int, adversarial_budget: int, verbose: bool, model: str) -> None:
+@click.option("--v2-report", type=click.Path(exists=True, dir_okay=False), default=None,
+              help="Path to V2 security audit report (markdown)")
+@click.option("--auto-fix", is_flag=True, default=False,
+              help="Enable auto-fix mode (default: test-only)")
+def security(
+    repo: str, budget: int, adversarial_budget: int, verbose: bool, model: str,
+    v2_report: str | None, auto_fix: bool,
+) -> None:
     """Run security sweep — known patterns + adversarial discovery."""
     repo_path = Path(repo).resolve()
     _setup_logging(verbose, log_dir=repo_path)
@@ -123,22 +131,40 @@ def security(repo: str, budget: int, adversarial_budget: int, verbose: bool, mod
         click.echo(f"Error: {e}", err=True)
         sys.exit(2)
 
-    try:
-        history, report_path, sec_report = run_security_sweep(
-            repo_path, plugin, llm, budget, adversarial_budget, verbose,
-        )
-    except Exception as e:
-        click.echo(f"Error: {e}", err=True)
-        sys.exit(2)
+    if v2_report:
+        # V2-driven mode
+        try:
+            history, report_path, sec_report, checker_findings = run_v2_driven_sweep(
+                repo_path, plugin, llm, Path(v2_report), auto_fix, budget, verbose,
+            )
+        except Exception as e:
+            click.echo(f"Error: {e}", err=True)
+            sys.exit(2)
 
-    click.echo("\nSecurity sweep done!")
-    click.echo(f"  Known patterns: {history.accepted_count} fixed")
-    click.echo(f"  Adversarial: {sec_report.hypotheses_tested} tested, "
-               f"{sec_report.hypotheses_confirmed} confirmed")
-    if report_path:
-        click.echo(f"  Report: {report_path}")
+        if history:
+            click.echo(f"\nV2-driven sweep done! {history.accepted_count} improvements.")
+        else:
+            click.echo("\nV2-driven sweep done!")
+        if report_path:
+            click.echo(f"  Report: {report_path}")
+        sys.exit(0)
+    else:
+        try:
+            history, report_path, sec_report = run_security_sweep(
+                repo_path, plugin, llm, budget, adversarial_budget, verbose,
+            )
+        except Exception as e:
+            click.echo(f"Error: {e}", err=True)
+            sys.exit(2)
 
-    sys.exit(0 if history.accepted_count > 0 or sec_report.hypotheses_confirmed > 0 else 1)
+        click.echo("\nSecurity sweep done!")
+        click.echo(f"  Known patterns: {history.accepted_count} fixed")
+        click.echo(f"  Adversarial: {sec_report.hypotheses_tested} tested, "
+                   f"{sec_report.hypotheses_confirmed} confirmed")
+        if report_path:
+            click.echo(f"  Report: {report_path}")
+
+        sys.exit(0 if history.accepted_count > 0 or sec_report.hypotheses_confirmed > 0 else 1)
 
 
 @main.command()

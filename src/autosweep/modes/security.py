@@ -28,6 +28,9 @@ ATTACK_CATEGORIES: dict[str, str] = {
     "crypto": "Weak cryptography — hardcoded keys, weak algorithms, predictable randomness",
     "info_leak": "Information disclosure — stack traces, debug endpoints, verbose errors",
     "mass_assignment": "Mass assignment — unfiltered request data bound to models/objects",
+    "rate_limiting": "Missing or disabled rate limiting on auth/resource endpoints",
+    "security_headers": "Missing security headers — CORS, CSP, X-Frame-Options, HSTS",
+    "docs_vs_reality": "Security documentation claims not matching code implementation",
 }
 
 

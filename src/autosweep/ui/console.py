@@ -81,3 +81,74 @@ class SweepConsole:
     def get_callback(self) -> Callable[[ExperimentEvent], None]:
         """Return the callback function for LoopConfig."""
         return self.on_experiment
+
+    def print_v2_findings(self, findings: list) -> None:
+        """Print a Rich table of V2 findings."""
+        table = Table(title="V2 Audit Findings")
+        table.add_column("ID", style="dim")
+        table.add_column("Severity")
+        table.add_column("Category")
+        table.add_column("File")
+        table.add_column("Title")
+
+        severity_styles = {"CRITICAL": "bold red", "HIGH": "red", "MEDIUM": "yellow", "LOW": "dim"}
+        for f in findings:
+            style = severity_styles.get(f.severity, "")
+            table.add_row(
+                f.id, f"[{style}]{f.severity}[/{style}]" if style else f.severity,
+                f.category, f.file, f.title,
+            )
+
+        self._console.print()
+        self._console.print(table)
+
+    def print_action_plan(self, plan) -> None:
+        """Print the recommended action plan as a Rich table."""
+        table = Table(title=f"Action Plan ({len(plan.actions)} actions)")
+        table.add_column("Type", style="bold")
+        table.add_column("Finding")
+        table.add_column("Description")
+        table.add_column("Module")
+
+        type_styles = {
+            "run_checker": "green",
+            "generate_test": "cyan",
+            "autoresearch_target": "yellow",
+            "manual_review": "red",
+        }
+        for action in plan.actions:
+            style = type_styles.get(action.action_type, "")
+            label = action.action_type.upper().replace("_", " ")
+            table.add_row(
+                f"[{style}]{label}[/{style}]" if style else label,
+                action.finding_id, action.description, action.module,
+            )
+
+        self._console.print()
+        self._console.print(table)
+        self._console.print(f"\nEstimated budget: {plan.estimated_budget} experiments")
+        if plan.new_modules_needed:
+            self._console.print(f"[yellow]Gaps (no checker):[/yellow] {', '.join(plan.new_modules_needed)}")
+
+    def print_verification_status(self, statuses: list) -> None:
+        """Print verification status per V2 finding."""
+        table = Table(title="V2 Finding Verification")
+        table.add_column("Finding")
+        table.add_column("Status")
+        table.add_column("Evidence")
+
+        status_styles = {
+            "FIXED": "green", "PARTIALLY_FIXED": "yellow",
+            "TEST_ADDED": "cyan", "UNRESOLVED": "red",
+            "NEEDS_MANUAL_REVIEW": "bold red",
+        }
+        for s in statuses:
+            style = status_styles.get(s.status, "")
+            table.add_row(
+                s.finding_id,
+                f"[{style}]{s.status}[/{style}]" if style else s.status,
+                s.evidence[:80],
+            )
+
+        self._console.print()
+        self._console.print(table)
